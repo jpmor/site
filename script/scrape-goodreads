@@ -66,14 +66,22 @@ def _get_token():
     return None
 
 
+# Each search result embeds its stats as (possibly backslash-escaped) GraphQL
+# JSON: ..."averageRating":4.29,"ratingsCount":1723251,...  The author's
+# /author/show/<id>.<Name> URL appears just before each book's stats block.
+STATS_RE = re.compile(
+    r'averageRating\\?":\s*([\d.]+),\\?"ratingsCount\\?":\s*(\d+)')
+
+
 def _fetch(url, token=None):
     try:
         page = _get_page()
         page.goto(url, timeout=60000, wait_until="domcontentloaded")
-        # Wait for whichever rating widget renders: search results (.minirating)
-        # or a book detail page (.RatingStatistics__rating).
+        # Results are server-rendered; wait until the stats JSON is present.
         try:
-            page.wait_for_selector(".minirating, .RatingStatistics__rating", timeout=15000)
+            page.wait_for_function(
+                "document.documentElement.outerHTML.includes('ratingsCount')",
+                timeout=15000)
         except Exception:
             pass
         return page.content()
@@ -82,41 +90,23 @@ def _fetch(url, token=None):
         return ""
 
 
-def _author_present(author, html):
-    if not author:
-        return True
-    return author.split()[-1].lower() in html.lower()
-
-
 def scrape(query, author=None, token=None):
     html = _fetch(GR_URL.format(urllib.parse.quote(query)), token)
 
-    # averageRating and ratingsCount appear in a JSON blob near the bottom
-    rating_m = re.search(r'"averageRating":([\d.]+)', html)
-    ratings_m = re.search(r'"ratingsCount":(\d+)', html)
-    if rating_m and ratings_m and _author_present(author, html):
-        return (rating_m.group(1), ratings_m.group(1))
-
-    # Fallback: parse from aria-label
-    aria_m = re.search(r'aria-label="([\d,]+) ratings and ([\d,]+) reviews"', html)
-    avg_m = re.search(r'<span class="RatingStatistics__rating"[^>]*>([\d.]+)<', html)
-    if aria_m and avg_m and _author_present(author, html):
-        return (avg_m.group(1), aria_m.group(1).replace(",", ""))
-
-    # Fallback: search results minirating format — pick highest-reviewed validated block
+    # Collect every result's (rating, count); when an author is known, keep only
+    # blocks whose preceding window names them, then take the most-reviewed.
     last_name = author.split()[-1].lower() if author else None
     best = None
-    for block in re.split(r'<tr\b', html):
-        mini_m = re.search(r'(\d+\.\d+) avg rating\s*(?:&mdash;|—)\s*([\d,]+) ratings', block)
-        if not mini_m:
-            continue
-        if last_name and last_name not in block.lower():
-            continue
-        count = int(mini_m.group(2).replace(",", ""))
+    for m in STATS_RE.finditer(html):
+        rating, count = m.group(1), int(m.group(2))
+        if last_name:
+            window = html[max(0, m.start() - 2500):m.start()].lower()
+            if last_name not in window:
+                continue
         if best is None or count > best[1]:
-            best = (mini_m.group(1), count, mini_m.group(2).replace(",", ""))
+            best = (rating, count)
     if best:
-        return (best[0], best[2])
+        return (best[0], str(best[1]))
 
     return None
 
