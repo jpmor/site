@@ -1,5 +1,9 @@
 # wikipedias worth knowing
 
+## December 2026
+
+- [Shor's Algorithm](https://en.wikipedia.org/wiki/Shor%27s_algorithm)
+
 ## November 2026
 
 - [Great Oxidation Event](https://en.wikipedia.org/wiki/Great_Oxidation_Event)
