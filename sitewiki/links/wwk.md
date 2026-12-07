@@ -2,6 +2,7 @@
 
 ## December 2026
 
+- [Great Wealth Transfer](https://en.wikipedia.org/wiki/Great_Wealth_Transfer)
 - [Shor's Algorithm](https://en.wikipedia.org/wiki/Shor%27s_algorithm)
 
 ## November 2026
