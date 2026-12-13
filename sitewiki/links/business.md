@@ -1,5 +1,9 @@
 # business
 
+## December 2026
+
+- [How Diplomats See the World](https://asteriskmag.com/issues/15/how-diplomats-see-the-world)
+
 ## July 2026
 
 - [Why Switzerland Has 25 GB Internet](https://stefan.schueller.net/posts/the-free-market-lie/)
