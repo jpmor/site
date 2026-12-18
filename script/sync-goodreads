@@ -185,10 +185,16 @@ def main():
             changes.append((r[col["title"]], diffs))
         out.append(r)
 
-    # new books
+    # new books — skip alternate GR editions of a book already matched
+    matched_pairs = {(title_core(g["Title"]), author_last(g["Author"]))
+                     for g in gr_rows if id(g) in matched_gr}
     new_rows = []
+    dup_editions = []
     for g in gr_rows:
         if id(g) in matched_gr:
+            continue
+        if (title_core(g["Title"]), author_last(g["Author"])) in matched_pairs:
+            dup_editions.append(g["Title"])
             continue
         row = [""] * len(header)
         row[col["title"]] = g["Title"]
@@ -209,6 +215,8 @@ def main():
     # report
     print(f"matched & updated : {len(changes)} rows changed")
     print(f"new books added   : {len(new_rows)}")
+    if dup_editions:
+        print(f"dup GR editions   : {len(dup_editions)} skipped ({'; '.join(t[:30] for t in dup_editions)})")
     if args.prune:
         print(f"pruned (absent)   : {len(pruned)}")
 
